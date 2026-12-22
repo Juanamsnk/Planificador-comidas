@@ -501,6 +501,52 @@
     });
   }
 
+  const fieldStyle = 'display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:10px;font:inherit;font-size:16px;color:inherit;background:transparent;border:1px solid var(--muted);border-radius:8px;';
+
+  // Ventana aparte del resto de la app, para que un redibujado no borre lo escrito
+  function openPasswordDialog(){
+    const user = firebase.auth().currentUser;
+    if(!user) return;
+    const hasPass = user.providerData.some(p=>p.providerId === 'password');
+    const dlg = document.createElement('dialog');
+    dlg.style.cssText = 'width:min(340px,90vw);border:1px solid #888;border-radius:12px;padding:20px;';
+    dlg.style.background = getComputedStyle(document.body).backgroundColor;
+    dlg.style.color = getComputedStyle(document.body).color;
+    dlg.innerHTML = `
+      <form>
+        <h3 style="margin-top:0">${hasPass ? 'Cambiar contraseña' : 'Crear contraseña'}</h3>
+        <p style="font-size:0.85rem">Para entrar como ${escapeHtml(user.email)} sin el botón de Google.</p>
+        <input type="password" placeholder="Nueva contraseña (mínimo 6)" aria-label="Nueva contraseña" autocomplete="new-password" minlength="6" required style="${fieldStyle}">
+        <p role="alert" style="color:#E2735A;font-size:0.82rem"></p>
+        <button type="submit" class="btn primary">Guardar</button>
+        <button type="button" class="btn">Cancelar</button>
+      </form>`;
+    document.body.appendChild(dlg);
+    const close = ()=>{ dlg.close(); dlg.remove(); };
+    dlg.addEventListener('cancel', ()=>dlg.remove());
+    dlg.querySelector('button[type="button"]').addEventListener('click', close);
+    dlg.querySelector('form').addEventListener('submit', async (ev)=>{
+      ev.preventDefault();
+      const pass = dlg.querySelector('input').value;
+      const save = ()=> hasPass
+        ? user.updatePassword(pass)
+        : user.linkWithCredential(firebase.auth.EmailAuthProvider.credential(user.email, pass));
+      try{
+        try{ await save(); }
+        catch(e){
+          if(e.code !== 'auth/requires-recent-login') throw e;
+          await user.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider());
+          await save();
+        }
+        close();
+        showToast('Contraseña guardada');
+      }catch(e){
+        dlg.querySelector('[role="alert"]').textContent = 'No se pudo guardar (' + (e.code||'error') + ').';
+      }
+    });
+    dlg.showModal();
+  }
+
   function renderAuthScreen(){
     const currentThemeIcon = document.body.classList.contains('theme-light') ? '☀️' : '🌙';
     root.innerHTML = `
@@ -519,11 +565,30 @@
         <div class="btn-row" style="justify-content:center;">
           <button class="btn primary" id="googleLoginBtn">Iniciar sesión con Google</button>
         </div>
+        <div style="margin-top:18px;">
+          <input type="email" id="loginEmail" placeholder="Correo" aria-label="Correo" autocomplete="username" required style="${fieldStyle}">
+          <input type="password" id="loginPass" placeholder="Contraseña" aria-label="Contraseña" autocomplete="current-password" required style="${fieldStyle}">
+          <button type="button" class="btn" id="passLoginBtn">Entrar con contraseña</button>
+        </div>
       </div>
       <div class="toast" id="toast"></div>
     `;
 
     wireThemeToggle();
+
+    const passLogin = async ()=>{
+      const email = document.getElementById('loginEmail').value.trim();
+      const pass = document.getElementById('loginPass').value;
+      try{
+        await firebase.auth().signInWithEmailAndPassword(email, pass);
+        authError = '';
+      }catch(e){
+        // se muestra sin redibujar para no borrar lo escrito
+        showToast('No se pudo entrar. Revisa el correo y la contraseña (' + (e.code||'error') + ')');
+      }
+    };
+    document.getElementById('passLoginBtn').addEventListener('click', passLogin);
+    document.getElementById('loginPass').addEventListener('keydown', (ev)=>{ if(ev.key === 'Enter') passLogin(); });
 
     document.getElementById('googleLoginBtn').addEventListener('click', async ()=>{
       const provider = new firebase.auth.GoogleAuthProvider();
@@ -638,6 +703,7 @@
         <div class="menu-divider"></div>
         <button class="menu-item" id="shareDemoBtn">Compartir enlace de demostración</button>
         <div class="menu-divider"></div>
+        <button class="menu-item" id="passwordBtn">Contraseña de acceso</button>
         <button class="menu-item danger" id="logoutBtn">Cerrar sesión</button>
       </div>
     ` : '';
@@ -768,6 +834,15 @@
         }
       });
     });
+
+    const passwordBtn = document.getElementById('passwordBtn');
+    if(passwordBtn){
+      passwordBtn.addEventListener('click', ()=>{
+        menuOpen = false;
+        render();
+        openPasswordDialog();
+      });
+    }
 
     const logoutBtn = document.getElementById('logoutBtn');
     if(logoutBtn){
