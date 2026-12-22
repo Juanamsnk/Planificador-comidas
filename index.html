@@ -244,6 +244,30 @@
     .field{ min-width:100%; }
     .btn{ padding:9px 13px; font-size:0.82rem; }
   }
+  /* Móvil en horizontal (PhoneBox): toda la semana en una pantalla */
+  @media (orientation:landscape) and (max-height:520px){
+    .wrap{ max-width:none; padding:8px 10px 16px; position:relative; }
+    .wrap:has(.week-nav) .topbar{ position:absolute; top:8px; right:10px; margin:0; z-index:5; }
+    .wrap:has(.week-nav) .brand, .wrap:has(.week-nav) .calendar-owner-badge.shared ~ .guest-note{ display:none; }
+    .wrap:has(.week-nav) .calendar-owner-badge, .wrap:has(.week-nav) .demo-badge{ display:none; }
+    .wrap:has(.week-nav) .menu-btn, .nav-btn, .today-btn{ height:34px; }
+    .wrap:has(.week-nav) .menu-btn{ width:34px; }
+    .nav-btn{ width:34px; }
+    .week-nav{ margin:0 0 8px; padding-right:84px; min-height:34px; gap:6px; }
+    .nav-spacer{ display:none; }
+    .week-nav .label{ font-size:1.05rem; }
+    .week-grid{ grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; }
+    .day-card{ padding:5px 4px 6px; gap:5px; border-radius:10px; }
+    .day-card-head{ padding-bottom:3px; }
+    .day-num{ font-size:1rem; }
+    .day-meals, .meal-slot{ gap:3px; }
+    .cell-btn{ min-height:64px; padding:4px 5px; border-radius:8px; }
+    .cell-dish{
+      font-size:clamp(0.7rem,1.55vw,0.85rem); line-height:1.2; overflow-wrap:anywhere; hyphens:auto;
+      display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden;
+    }
+    .cell-meta{ font-size:0.6rem; }
+  }
 </style>
 </head>
 <body>
